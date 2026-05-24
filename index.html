@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>你炸了 — 灵魂鉴定季</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Noto+Serif+SC:wght@400;700&display=swap');
+
+        :root {
+            --bg-dark: #09070f;
+            --border-gothic: #2c253b;
+            --accent-magic: #8a63ff;
+            --ink-black: #1a1615;
+            --text-light: #d3cfe2;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            font-family: 'Noto Serif SC', serif;
+            color: var(--text-light);
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            user-select: none;
+        }
+
+        .game-viewport {
+            width: 100vw;
+            height: 100vh;
+            max-width: 480px;
+            margin: 0 auto;
+            position: relative;
+            background: radial-gradient(circle at center, #161124 0%, #09070f 100%);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.8);
+        }
+
+        .scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            padding: 24px;
+            padding-top: calc(24px + env(safe-area-inset-top));
+            padding-bottom: calc(24px + env(safe-area-inset-bottom));
+            z-index: 10;
+        }
+
+        .scene.active {
+            display: flex;
+        }
+
+        /* 首页风格 */
+        #scene-welcome {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(180deg, rgba(22, 15, 36, 0.3) 0%, rgba(9, 7, 15, 0.95) 100%);
+            perspective: 1000px;
+        }
+
+        .ambient-glow {
+            position: absolute;
+            width: 150%;
+            height: 150%;
+            background: radial-gradient(circle at 50% 40%, rgba(138, 99, 255, 0.12) 0%, transparent 55%);
+            animation: ambientRotate 15s infinite linear;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes ambientRotate {
+            0% {
+                transform: rotate(0deg) scale(1);
+            }
+
+            50% {
+                transform: rotate(180deg) scale(1.1);
+            }
+
+            100% {
+                transform: rotate(360deg) scale(1);
+            }
+        }
+
+        .welcome-brand-box {
+            position: relative;
+            z-index: 2;
+            margin-bottom: 70px;
+            animation: floatingWelcome 4s infinite ease-in-out;
+        }
+
+        @keyframes floatingWelcome {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotateX(0deg);
+            }
+
+            50% {
+                transform: translateY(-10px) rotateX(2deg);
+            }
+        }
+
+        .gothic-title {
+            font-family: 'Cinzel Decorative', cursive, serif;
+            font-size: 64px;
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: 8px;
+            margin-bottom: 14px;
+            background: linear-gradient(135deg, #ffffff 10%, #d4b2ff 50%, #8a63ff 90%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 15px rgba(138, 99, 255, 0.6)) drop-shadow(0 0 40px rgba(138, 99, 255, 0.2));
+            position: relative;
+        }
+
+        .gothic-sub {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 6px;
+            color: #796e94;
+            text-transform: uppercase;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+            display: inline-block;
+            position: relative;
+            padding: 0 10px;
+        }
+
+        .gothic-sub::before,
+        .gothic-sub::after {
+            content: '✦';
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%) scale(0.8);
+            color: rgba(138, 99, 255, 0.5);
+        }
+
+        .gothic-sub::before {
+            left: -10px;
+        }
+
+        .gothic-sub::after {
+            right: -6px;
+        }
+
+        .btn-magic {
+            position: relative;
+            background: rgba(13, 10, 20, 0.85);
+            color: #e2dcf0;
+            border: 1px solid rgba(138, 99, 255, 0.35);
+            padding: 16px 54px;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            border-radius: 6px;
+            cursor: pointer;
+            z-index: 2;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .btn-magic:active {
+            transform: scale(0.96);
+            border-color: var(--accent-magic);
+            background: rgba(138, 99, 255, 0.15);
+        }
+
+        /* 单视频视窗 */
+        .video-container {
+            width: 100%;
+            height: 42vh;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-gothic);
+            background: #000;
+            margin-bottom: 20px;
+        }
+
+        .video-slot {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .video-vignette {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.9);
+            pointer-events: none;
+            z-index: 5;
+        }
+        
+        /* 新增：旁白浮层样式 */
+        .video-narration {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(to top, rgba(9, 7, 15, 0.95) 0%, rgba(9, 7, 15, 0.6) 70%, transparent 100%);
+            padding: 20px;
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: #d4b2ff; /* 淡淡的巫师紫 */
+            text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+            z-index: 6;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.4s ease;
+            pointer-events: none;
+            box-sizing: border-box;
+        }
+        
+        .video-narration.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .quiz-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .step-dots {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            background: #251f33;
+            border-radius: 50%;
+        }
+
+        .dot.active {
+            background: var(--accent-magic);
+            transform: scale(1.3);
+            box-shadow: 0 0 10px var(--accent-magic);
+        }
+
+        .dot.done {
+            background: #50446b;
+        }
+
+        .question-box {
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.6;
+            margin-bottom: 24px;
+            min-height: 56px;
+        }
+
+        .options-box {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: rgba(21, 17, 31, 0.7);
+            border: 1px solid var(--border-gothic);
+            padding: 16px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            color: var(--text-light);
+            text-align: left;
+            cursor: pointer;
+            line-height: 1.4;
+            transition: all 0.2s;
+        }
+
+        .option-btn.selected-flash {
+            background: rgba(138, 99, 255, 0.25) !important;
+            border-color: var(--accent-magic) !important;
+        }
+
+        /* 结果页（全新仿Markdown排版） */
+        #scene-result {
+            overflow-y: auto;
+            padding: 16px;
+            background: #06050a;
+        }
+
+        .parchment-scroll {
+            background: #e6dfc3;
+            filter: sepia(0.15) contrast(1.05);
+            border-radius: 4px;
+            padding: 30px 24px;
+            color: var(--ink-black);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #c2b897;
+        }
+
+        .archive-meta {
+            font-size: 11px;
+            letter-spacing: 1px;
+            color: #6e644e;
+            border-bottom: 1px dashed #aba184;
+            padding-bottom: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+        }
+
+        .avatar-frame {
+            width: 100%;
+            aspect-ratio: 1;
+            background: #decfa5;
+            border: 1px solid #bdae85;
+            padding: 5px;
+            margin-bottom: 20px;
+        }
+
+        .avatar-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Markdown渲染视觉样式 */
+        .md-h1 {
+            font-size: 24px;
+            font-weight: 700;
+            border-bottom: 2px solid #aba184;
+            padding-bottom: 6px;
+            margin-bottom: 14px;
+            color: #2c221e;
+        }
+
+        .md-h2 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 18px;
+            margin-bottom: 8px;
+            color: #3d2f2a;
+        }
+
+        .md-p {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 12px;
+            text-align: justify;
+        }
+
+        .md-blockquote {
+            border-left: 4px solid #bdae85;
+            padding-left: 12px;
+            margin: 12px 0;
+            font-style: normal;
+            color: #5c4f45;
+            background: rgba(189, 174, 133, 0.15);
+            padding-top: 6px;
+            padding-bottom: 6px;
+        }
+
+        .md-blockquote p {
+            margin-bottom: 6px;
+            font-size: 13.5px;
+            line-height: 1.5;
+        }
+
+        .md-blockquote p:last-child {
+            margin-bottom: 0;
+        }
+
+        .tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .md-tag {
+            background: #decfa5;
+            color: #5c4f45;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+
+        .footer-stamp {
+            font-size: 11px;
+            text-align: center;
+            color: #8c7e65;
+            margin-top: 24px;
+            border-top: 1px dashed #aba184;
+            padding-top: 12px;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-res {
+            flex: 1;
+            padding: 14px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-back {
+            background: #1c1829;
+            color: #a19bb8;
+            border: 1px solid var(--border-gothic);
+        }
+
+        .btn-save {
+            background: var(--accent-magic);
+            color: #fff;
+        }
+
+        .save-toast {
+            text-align: center;
+            font-size: 11px;
+            color: #524d61;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="main-viewport" class="game-viewport">
+
+        <div id="scene-welcome" class="scene active">
+            <div class="ambient-glow"></div>
+            <div class="welcome-brand-box">
+                <h1 class="gothic-title">你炸了</h1>
+                <p class="gothic-sub">WIZARD POTION CRISIS</p>
+            </div>
+            <button class="btn-magic" onclick="unlockAndStart(event)">开启灵魂调制</button>
+        </div>
+
+        <div id="scene-quiz" class="scene">
+            <div class="video-container">
+                <video id="main-video" class="video-slot" playsinline webkit-playsinline x5-playsinline
+                    x5-video-player-type="h5-page" muted preload="auto"></video>
+                <div class="video-vignette"></div>
+                <div id="narration-overlay" class="video-narration"></div>
+            </div>
+
+            <div class="quiz-panel">
+                <div class="step-dots">
+                    <div class="dot active"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+                <div id="q-text" class="question-box">加载中...</div>
+                <div id="opt-box" class="options-box"></div>
+            </div>
+        </div>
+
+        <div id="scene-result" class="scene">
+            <div class="parchment-scroll">
+                <div class="archive-meta">
+                    <span>NO. CODE_2026_CRISIS</span>
+                    <span id="res-score-tag">鉴定完毕</span>
+                </div>
+                <div class="avatar-frame">
+                    <img id="res-avatar" src="" alt="人格定格状态">
+                </div>
+                <div id="ink-container"></div>
+                <div class="footer-stamp">— 锅炉已炸 · 格格巫本人独家神秘认证 —</div>
+            </div>
+            <div class="result-actions">
+                <button class="btn-res btn-back" onclick="restartGame()">重新倒药</button>
+                <button class="btn-res btn-save" onclick="alert('档案已生成。直接手机截屏，或者长按羊皮纸卷保存档案！')">保存专属档案</button>
+            </div>
+            <p class="save-toast">✦ 推荐直接手机截屏，或者长按上方羊皮纸保存 ✦</p>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. 将旁白文案完美融入题目数据结构中 (添加了 line 属性)
+        const questions = [
+            {
+                q: "你被鸽鸽巫抓起来关进房间了，你希望看见什么？",
+                opts: [
+                    { t: "A. 一部满电的手机，和朋友求救", m: "E", s: 2, line: "第一滴——对他人的依赖精华入锅。锅里泛起暖色的涟漪……格格巫若有所思：有意思，你把别人当电池用。" },
+                    { t: "B. 讨厌的老板，垫背的总不嫌多", m: "E", s: 1, line: "第一滴——恨意蒸馏液入锅。液体瞬间沸腾了一下，格格巫点头：恨得有营养，是好材料。" },
+                    { t: "C. 一本孙子兵法，研究逃跑策略", m: "I", s: 1, line: "第一滴——独自谋划精华素入锅。液体开始缓慢旋转，格格巫凑近闻了闻：有一股纸墨味，还有一点孤独。" },
+                    { t: "D. 什么都没有，没有就是最好的", m: "I", s: 2, line: "第一滴——虚空意志结晶入锅。锅里沉默了三秒。格格巫退后一步：这种材料我见过，很稀有，也很难搞。" }
+                ]
+            },
+            {
+                q: "你趁鸽鸽巫不在逃出来了，在门口捡到一张只有无厘头线条的地图，怎么用？",
+                opts: [
+                    { t: "A. 拿起地图一路向北，说不定路线自己就好了", m: "N", s: 2, line: "第二滴——直觉导航素入锅。液体开始自己转圈，格格巫皱眉：它在找方向，但方向是它自己定的。" },
+                    { t: "B. 看哪里的线条最多就往哪走", m: "N", s: 1, line: "第二滴——密度感知液入锅。锅里冒出几个气泡，每个气泡里都有一条不同的路，格格巫：有趣，你跟着热闹走。" },
+                    { t: "C. 先藏下来研究所有线条找规律", m: "S", s: 1, line: "第二滴——系统分析酶入锅。液体停止沸腾，开始结出细小的晶体，格格巫拿放大镜看了很久：严谨，但费时间。" },
+                    { t: "D. 原路返回把指南针也偷来", m: "S", s: 2, line: "第二滴——工具收集素入锅。格格巫愣了一下，然后笑了：你不相信任何不完整的信息，包括你自己。" }
+                ]
+            },
+            {
+                q: "鸽鸽巫追上来了，怎么办？",
+                opts: [
+                    { t: "A. 用孙子兵法第三十六计——走为上策", m: "T", s: 2, line: "第三滴——理性应激液入锅。液体颜色加深，格格巫：遇事不乱，但你已经提前把所有出路算完了，对吧。" },
+                    { t: "B. 急速拐弯然后藏起来", m: "T", s: 1, line: "第三滴——环境利用精华入锅。锅里出现几个小漩涡，格格巫点头：聪明，你不跟问题正面交锋。" },
+                    { t: "C. 边跑边哭，大喊妈妈啊救救我", m: "F", s: 1, line: "第三滴——情绪外放素入锅。液体突然涌高了一截，格格巫被溅到一点，擦了擦：这种材料反应最激烈，能量大。" },
+                    { t: "D. 回头吼她说杀杀杀", m: "F", s: 2, line: "第三滴——应激反击液入锅。锅里瞬间冒出一大团气泡，格格巫往后退了一步：……你吓到我了。" }
+                ]
+            },
+            {
+                q: "又被抓住了，怎么办？",
+                opts: [
+                    { t: "A. 观察四周，思考下一次该怎么逃出去", m: "J", s: 2, line: "最后一滴——永不放弃控制欲结晶入锅。格格巫盯着锅看了很久，然后轻声说：你就算输了也在赢的路上。" },
+                    { t: "B. 先配合她，希望从轻处理，但有机会还是跑", m: "J", s: 1, line: "最后一滴——战略忍耐素入锅。液体变得很粘稠，格格巫搅了搅：你很有耐心，但你的耐心是有目的的。" },
+                    { t: "C. 和格格巫谈条件，我帮你摘蘑菇你放我走", m: "P", s: 1, line: "最后一滴——即兴谈判液入锅。锅里冒出一个完美的圆形气泡，格格巫：你能在任何处境里找到对自己有利的角度。" },
+                    { t: "D. 接受现实，问格格巫今晚吃什么", m: "P", s: 2, line: "最后一滴——随遇而安精华素入锅。液体慢慢平静下来，格格巫沉默了一会儿，说：你是我见过最难炼的材料——因为你根本不在乎被炼。" }
+                ]
+            }
+        ];
+
+        // 纯中式文本矩阵
+        const pureDocs = {
+            "ENFP": { t: "小狗张嘴，烟花从喉咙里炸出来", A: ["# 能量低谷", "# 但还没熄", "# 蓄力中", "# 迟来的烟花"], B: ["# 临界点", "# 自己不知道", "# 周围人已经退后", "# 马上了"], C: ["# 已经炸了", "# 炸得好看", "# 毛炸开了还在笑", "# 就是你"], dA: "你天生就是那种哑火了也比别人全力以赴更有看头的存在。你完全就是一只嘴巴张开了、世界就得准备好的小狗。世界上没有第二个人，可以把'没爆炸'做得这么有气势。", dB: "你天生就是那种还没意识到自己有多厉害、别人已经开始崇拜的体质。你完全就是喉咙里装着烟花还在问'我有点奇怪吗'的小狗。世界上没有第二个人，可以把'即将爆发'活得这么毫无防备又这么致命。", dC: "你天生就是那种炸开来比没炸的时候更完整的人。你完全就是毛发全开、烟花乱飞、还在笑的那只狗——这个世界的光源。世界上没有第二个人，可以把'失控'活成一种才华。" },
+            "ENTP": { t: "洗衣机在法庭上慷慨陈词", A: ["# 嘴还在动", "# 没有声音了", "# 论点还在", "# 听众跑光了"], B: ["# 转速过载", "# 法官被甩飞了", "# 还在说", "# 停不下来"], C: ["# 门炸开了", "# 飞出来的是论文", "# 赢了", "# 现场一片狼藉"], dA: "你天生就是那种停转了嘴还不停的洗衣机——因为你根本不是在说给别人听的。你完全就是一台自带剧本、不需要对手也能精彩的辩论机器。世界上没有第二个人，可以把'自言自语'做得这么有逻辑、这么有力量。", dB: "你天生就是那种思维转速能把周围人全部甩飞、自己却浑然不觉的体质。你完全就是那台法庭上越转越快、没有任何人有资格打断你的洗衣机。世界上没有第二个人，可以把'完全失控'和'完全在线'同时做到。", dC: "你天生就是那种炸开来里面全是论文的洗衣机——你的混乱本身就是一种输出。你完全就是那种赢了但现场没人收拾、也不在乎的人。世界上没有第二个人，可以把'爆炸'做成一场学术发布会。" },
+            "INFJ": { t: "信封投进邮筒的瞬间发现邮筒是黑洞", A: ["# 倾诉欲即将熄灭", "# 边缘静止", "# 字迹风化"], B: ["# 引力扭曲", "# 秘密沸腾", "# 极度纠结"], C: ["# 引力失控", "# 坐标吸入", "# 当场炸裂"], dA: "信封在边缘静止，里面的字迹正一点点风化，所有的倾诉欲即将熄灭。", dB: "信封正被引力扭曲拉长，秘密在黑洞视界表面沸腾，你正在极度纠结中走向将沸。", dC: "引力彻底失控！不仅信封没了，连你在这个世界的精神坐标都被吸进去当场炸裂了！" },
+            "INFP": { t: "金鱼缸破裂的瞬间漂出星云", A: ["# 裂开小缝", "# 内耗冻结", "# 濒临将熄"], B: ["# 危险响声", "# 星云膨胀", "# 孤独滚烫"], C: ["# 鱼缸粉碎", "# 超新星爆发", "# 现实碎裂"], dA: "鱼缸只是裂开了一道小缝，内耗的星云渗出一丝便冻结在冷空气里，濒临将熄。", dB: "玻璃发出危险的清脆响声，绚烂的星云膨胀得发烫，情绪在将沸的边缘孤独地滚烫。", dC: "砰！精神鱼缸粉碎，积压的浪漫与敏感化作超新星爆发，把整个荒诞现实炸得粉碎！" },
+            "DEFAULT": { t: "神秘物种在炼金锅边缘定格", A: ["# 平稳将熄", "# 烟雾消散", "# 冥想状态"], B: ["# 气泡翻滚", "# 催化到位", "# 随时爆发"], C: ["# 无法承受", "# 蘑菇云", "# 精神将炸"], dA: "液体平静，烟雾消散，你的灵魂核心目前处于平稳将熄的冥想状态。", dB: "气泡咕嘟咕嘟翻滚，催化剂已经到位，你正处于随时爆发的将沸点。", dC: "大锅完全承受不住这股怪力，现场升起蘑菇云，恭喜你，精神当场将炸！" }
+        };
+
+        const videoMatrix = [
+            { idle: '1.mp4', action: '第一次倒药.mp4' },
+            { idle: '2.mp4', action: '第二次倒药.mp4' },
+            { idle: '3.mp4', action: '第三次倒药.mp4' },
+            { idle: '4.mp4', action: '第四次倒药.mp4' }
+        ];
+
+        let step = 0;
+        let answers = [];
+        let scoreSum = 0;
+        let isTransitioning = false;
+        const videoEl = document.getElementById('main-video');
+        const narrationEl = document.getElementById('narration-overlay'); // 获取旁白DOM
+
+        function unlockAndStart(e) {
+            e.preventDefault();
+            switchScene('scene-welcome', 'scene-quiz');
+            step = 0; answers = []; scoreSum = 0;
+
+            // 重置旁白状态
+            narrationEl.innerText = '';
+            narrationEl.classList.remove('show');
+
+            renderStep();
+
+            videoEl.src = videoMatrix[0].idle;
+            videoEl.loop = true;
+            videoEl.load();
+            videoEl.play().then(() => {
+                videoEl.muted = false;
+            }).catch((err) => {
+                videoEl.muted = true;
+                videoEl.play().catch(() => { });
+            });
+        }
+
+        function renderStep() {
+            if (step >= questions.length) {
+                showParchmentResult();
+                return;
+            }
+
+            // 每次渲染新题目，确保旁白淡出隐藏
+            narrationEl.classList.remove('show');
+
+            const dots = document.querySelectorAll('.dot');
+            dots.forEach((d, i) => {
+                d.className = 'dot';
+                if (i === step) d.classList.add('active');
+                else if (i < step) d.classList.add('done');
+            });
+
+            const qData = questions[step];
+            document.getElementById('q-text').innerText = qData.q;
+
+            const box = document.getElementById('opt-box');
+            box.innerHTML = '';
+            qData.opts.forEach(o => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = o.t;
+                btn.onclick = (e) => onSelect(o, e.target);
+                box.appendChild(btn);
+            });
+            box.style.pointerEvents = 'auto';
+        }
+
+        function onSelect(opt, targetBtn) {
+            if (isTransitioning) return;
+            isTransitioning = true;
+            document.getElementById('opt-box').style.pointerEvents = 'none';
+
+            answers.push(opt.m);
+            scoreSum += opt.s;
+
+            targetBtn.classList.add('selected-flash');
+
+            // 🎯 新增：展示对应的格格巫旁白文案
+            if (opt.line) {
+                narrationEl.innerText = opt.line;
+                narrationEl.classList.add('show');
+            }
+
+            videoEl.loop = false;
+            videoEl.src = videoMatrix[step].action;
+            videoEl.load();
+
+            videoEl.play().then(() => {
+                videoEl.onended = () => {
+                    videoEl.onended = null;
+                    step++;
+
+                    // 离开当前倒药场景前，让旁白淡出
+                    narrationEl.classList.remove('show');
+
+                    if (step < questions.length) {
+                        videoEl.src = videoMatrix[step].idle;
+                        videoEl.loop = true;
+                        videoEl.load();
+                        videoEl.play().then(() => {
+                            isTransitioning = false;
+                            renderStep();
+                        }).catch(() => {
+                            isTransitioning = false;
+                            renderStep();
+                        });
+                    } else {
+                        isTransitioning = false;
+                        renderStep();
+                    }
+                };
+            }).catch((err) => {
+                step++;
+                narrationEl.classList.remove('show');
+                isTransitioning = false;
+                renderStep();
+            });
+        }
+
+        function showParchmentResult() {
+            try { videoEl.pause(); } catch (e) { }
+            // 确保结果页彻底隐藏题目页旁白
+            narrationEl.classList.remove('show');
+
+            const counts = {};
+            answers.forEach(x => counts[x] = (counts[x] || 0) + 1);
+            const mbti =
+                ((counts['E'] || 0) >= (counts['I'] || 0) ? 'E' : 'I') +
+                ((counts['N'] || 0) >= (counts['S'] || 0) ? 'N' : 'S') +
+                ((counts['T'] || 0) >= (counts['F'] || 0) ? 'T' : 'F') +
+                ((counts['J'] || 0) >= (counts['P'] || 0) ? 'J' : 'P');
+
+            let stateLetter = 'B';
+            let stateName = '将沸';
+            if (scoreSum <= 5) { stateLetter = 'A'; stateName = '将熄'; }
+            else if (scoreSum >= 7) { stateLetter = 'C'; stateName = '将炸'; }
+
+            document.getElementById('res-avatar').src = `${mbti}${stateLetter}.png`;
+            document.getElementById('res-score-tag').innerText = `${stateName} ✦ LEVEL ${scoreSum}`;
+
+            const info = pureDocs[mbti] || pureDocs["DEFAULT"];
+            const currentTags = info[stateLetter];
+            const currentDesc = info[`d${stateLetter}`];
+
+            let tagsHTML = '';
+            currentTags.forEach(tag => {
+                tagsHTML += `<span class="md-tag">${tag}</span>`;
+            });
+
+            const inkContainer = document.getElementById('ink-container');
+            inkContainer.innerHTML = `
+                    <h1 class="md-h1"># 灵魂调制形态：${info.t}</h1>
+                    <div class="tag-container">${tagsHTML}</div>
+                    <h2 class="md-h2">## 状态鉴定：当前核心处于【${stateName}】阶段</h2>
+                    <p class="md-p">经过大锅强力催化，本源物质在边缘呈现出极其特异的物理和精神特征。</p>
+                    <div class="md-blockquote">
+                        <p>${currentDesc}</p>
+                    </div>
+                `;
+
+            switchScene('scene-quiz', 'scene-result');
+        }
+
+        function switchScene(from, to) {
+            document.getElementById(from).classList.remove('active');
+            document.getElementById(to).classList.add('active');
+        }
+
+        function restartGame() {
+            switchScene('scene-result', 'scene-welcome');
+        }
+    </script>
+</body>
+
+</html>
